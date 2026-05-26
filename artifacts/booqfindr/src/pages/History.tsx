@@ -1,22 +1,25 @@
-import { useGetHistory, getGetHistoryQueryKey, useClearHistory } from "@workspace/api-client-react";
+import { useGetHistory, getGetHistoryQueryKey, useClearHistory, useSearchBooks } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchContext } from "../lib/SearchContext";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Clock, Trash2, Search, ArrowRight, BookOpen } from "lucide-react";
+import { Clock, Trash2, Search, ArrowRight, BookOpen, RotateCcw, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { AgentBadge } from "@/components/AgentBadge";
+import { useState } from "react";
 
 export default function History() {
   const { data: history, isLoading } = useGetHistory({
     query: { queryKey: getGetHistoryQueryKey() }
   });
   const clearHistoryMutation = useClearHistory();
+  const searchMutation = useSearchBooks();
   const queryClient = useQueryClient();
   const { setResults, setLastQuery } = useSearchContext();
   const [, setLocation] = useLocation();
+  const [searchingId, setSearchingId] = useState<number | null>(null);
 
   const handleClearHistory = () => {
     if (confirm("Are you sure you want to clear your search history?")) {
@@ -28,12 +31,28 @@ export default function History() {
     }
   };
 
-  const handleReRun = (search: any) => {
+  const handleViewResults = (search: { topResults?: unknown[]; query: string }) => {
     if (search.topResults && search.topResults.length > 0) {
-      setResults(search.topResults);
+      setResults(search.topResults as Parameters<typeof setResults>[0]);
       setLastQuery(search.query);
       setLocation("/results");
     }
+  };
+
+  const handleSearchAgain = (item: { id: number; query: string }) => {
+    setSearchingId(item.id);
+    searchMutation.mutate(
+      { data: { query: item.query } },
+      {
+        onSuccess: (data) => {
+          setResults(data.results);
+          setLastQuery(data.query);
+          queryClient.invalidateQueries({ queryKey: getGetHistoryQueryKey() });
+          setLocation("/results");
+        },
+        onSettled: () => setSearchingId(null),
+      }
+    );
   };
 
   return (
@@ -49,9 +68,9 @@ export default function History() {
           </p>
         </div>
         {history && history.length > 0 && (
-          <Button 
-            variant="outline" 
-            size="sm" 
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleClearHistory}
             disabled={clearHistoryMutation.isPending}
             className="text-destructive hover:text-destructive hover:bg-destructive/10"
@@ -81,54 +100,77 @@ export default function History() {
         </div>
       ) : (
         <div className="space-y-4">
-          {history.map((item) => (
-            <Card key={item.id} className="overflow-hidden hover:border-primary/30 transition-colors">
-              <CardContent className="p-0">
-                <div className="p-4 sm:p-5 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <p className="font-serif italic text-lg leading-snug line-clamp-2 text-foreground/90">
-                      "{item.query}"
-                    </p>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span>{formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}</span>
-                      <span>•</span>
-                      <span>{item.resultCount} results</span>
+          {history.map((item) => {
+            const isSearchingThis = searchingId === item.id;
+            return (
+              <Card key={item.id} className="overflow-hidden hover:border-primary/30 transition-colors">
+                <CardContent className="p-0">
+                  <div className="p-4 sm:p-5 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <p className="font-serif italic text-lg leading-snug line-clamp-2 text-foreground/90">
+                        "{item.query}"
+                      </p>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span>{formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}</span>
+                        <span>•</span>
+                        <span>{item.resultCount} results</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 sm:flex-none group gap-1.5"
+                        onClick={() => handleSearchAgain(item)}
+                        disabled={isSearchingThis || searchingId !== null}
+                      >
+                        {isSearchingThis ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        )}
+                        {isSearchingThis ? "Searching…" : "Search again"}
+                      </Button>
+
+                      {item.topResults && item.topResults.length > 0 && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="flex-1 sm:flex-none group gap-1.5"
+                          onClick={() => handleViewResults(item)}
+                        >
+                          View results
+                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                        </Button>
+                      )}
                     </div>
                   </div>
-                  
-                  <Button 
-                    variant="secondary" 
-                    className="shrink-0 group w-full sm:w-auto"
-                    onClick={() => handleReRun(item)}
-                    disabled={!item.topResults || item.topResults.length === 0}
-                  >
-                    View Results
-                    <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                  </Button>
-                </div>
-                
-                {item.topResults && item.topResults.length > 0 && (
-                  <div className="bg-muted/30 px-4 py-3 border-t border-border/40 flex flex-wrap gap-3">
-                    {item.topResults.slice(0, 3).map((book) => (
-                      <div key={book.id} className="flex items-center gap-2 max-w-[200px]">
-                        <BookOpen className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                        <span className="text-xs font-medium truncate text-foreground/70">
-                          {book.title}
-                        </span>
-                      </div>
-                    ))}
-                    {item.topResults.length > 3 && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground italic">
+
+                  {item.topResults && item.topResults.length > 0 && (
+                    <div className="bg-muted/30 px-4 py-3 border-t border-border/40 flex flex-wrap gap-3">
+                      {item.topResults.slice(0, 3).map((book: unknown) => {
+                        const b = book as { id: string; title: string };
+                        return (
+                          <div key={b.id} className="flex items-center gap-2 max-w-[200px]">
+                            <BookOpen className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                            <span className="text-xs font-medium truncate text-foreground/70">
+                              {b.title}
+                            </span>
+                          </div>
+                        );
+                      })}
+                      {item.topResults.length > 3 && (
+                        <span className="text-xs text-muted-foreground italic self-center">
                           +{item.topResults.length - 3} more
                         </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 
