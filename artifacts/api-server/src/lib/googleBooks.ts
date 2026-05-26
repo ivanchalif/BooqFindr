@@ -62,9 +62,44 @@ export function normalizeBook(item: GoogleBookItem): NormalizedBook {
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const NON_FICTION_CATEGORIES = [
+  "biography",
+  "autobiography",
+  "history",
+  "science",
+  "mathematics",
+  "technology",
+  "business",
+  "economics",
+  "politics",
+  "self-help",
+  "true crime",
+  "travel",
+  "cooking",
+  "health",
+  "religion",
+  "philosophy",
+  "psychology",
+  "reference",
+  "education",
+  "law",
+  "medical",
+  "sports",
+  "nature",
+];
+
+function isClearlyNonFiction(book: NormalizedBook): boolean {
+  const cats = book.categories.map((c) => c.toLowerCase());
+  return cats.some((c) => {
+    if (c.includes("fiction") || c.includes("novel") || c.includes("fantasy") || c.includes("mystery") || c.includes("thriller") || c.includes("romance")) return false;
+    return NON_FICTION_CATEGORIES.some((nf) => c.includes(nf));
+  });
+}
+
 export async function searchGoogleBooks(query: string, maxResults = 10): Promise<NormalizedBook[]> {
   const url = new URL(GOOGLE_BOOKS_BASE);
-  url.searchParams.set("q", query);
+  // Append subject:fiction so the API prioritises fiction titles
+  url.searchParams.set("q", `${query} subject:fiction`);
   url.searchParams.set("maxResults", String(maxResults));
   url.searchParams.set("printType", "books");
   url.searchParams.set("langRestrict", "en");
@@ -93,7 +128,7 @@ export async function searchGoogleBooks(query: string, maxResults = 10): Promise
 
     const data = (await res.json()) as { items?: GoogleBookItem[] };
     if (!data.items) return [];
-    return data.items.map(normalizeBook);
+    return data.items.map(normalizeBook).filter((b) => !isClearlyNonFiction(b));
   }
 
   return [];
