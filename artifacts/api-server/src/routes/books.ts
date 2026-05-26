@@ -78,7 +78,7 @@ router.get("/books/:bookId", async (req, res) => {
       return res.status(500).json({ error: "Failed to fetch book details" });
     }
 
-    const item = await response.json();
+    const item = (await response.json()) as import("../lib/googleBooks.js").GoogleBookItem;
     const book = normalizeBook(item);
 
     const isbnQuery = book.isbn ? encodeURIComponent(book.title + " " + book.authors.join(" ")) : encodeURIComponent(book.title);
