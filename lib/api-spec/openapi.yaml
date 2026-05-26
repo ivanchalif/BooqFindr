@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: BooqFindr API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: books
+    description: Book search and detail
+  - name: history
+    description: Search history
+  - name: agent
+    description: AI agent configuration
 paths:
   /healthz:
     get:
@@ -24,6 +30,106 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /books/search:
+    post:
+      operationId: searchBooks
+      tags: [books]
+      summary: Search for books by description
+      description: Accepts a narrative description, searches Google Books API, and returns AI-ranked results with confidence scores
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookSearchInput"
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookSearchResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /books/{bookId}:
+    get:
+      operationId: getBook
+      tags: [books]
+      summary: Get book details
+      description: Returns full details for a single book including external links
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Book detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookDetail"
+        "404":
+          description: Book not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /history:
+    get:
+      operationId: getHistory
+      tags: [history]
+      summary: Get recent search history
+      description: Returns the user's recent searches with their top results
+      responses:
+        "200":
+          description: Search history list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SearchHistory"
+    delete:
+      operationId: clearHistory
+      tags: [history]
+      summary: Clear all search history
+      responses:
+        "200":
+          description: History cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryDeleteResult"
+
+  /agent/config:
+    get:
+      operationId: getAgentConfig
+      tags: [agent]
+      summary: Get current agent configuration
+      description: Returns the active (sanitized, non-secret) AI agent configuration
+      responses:
+        "200":
+          description: Agent configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentConfig"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +140,167 @@ components:
       required:
         - status
 
+    BookSearchInput:
+      type: object
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          minLength: 3
+          description: Narrative description, character names, story arcs, or plot elements
+
+    BookResult:
+      type: object
+      required:
+        - id
+        - title
+        - authors
+        - confidenceScore
+        - source
+      properties:
+        id:
+          type: string
+          description: Unique book identifier (Google Books volume ID)
+        title:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        description:
+          type: ["string", "null"]
+        coverUrl:
+          type: ["string", "null"]
+        isbn:
+          type: ["string", "null"]
+        publishedDate:
+          type: ["string", "null"]
+        confidenceScore:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: How well this book matches the query (0-100)
+        source:
+          type: string
+          description: Attribution string, e.g. "Based on Google Books"
+
+    BookSearchResponse:
+      type: object
+      required:
+        - results
+        - query
+        - searchId
+      properties:
+        query:
+          type: string
+        searchId:
+          type: integer
+          description: ID of the saved search history record
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookResult"
+
+    BookDetail:
+      type: object
+      required:
+        - id
+        - title
+        - authors
+        - source
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        description:
+          type: ["string", "null"]
+        coverUrl:
+          type: ["string", "null"]
+        isbn:
+          type: ["string", "null"]
+        publishedDate:
+          type: ["string", "null"]
+        pageCount:
+          type: ["integer", "null"]
+        categories:
+          type: array
+          items:
+            type: string
+        averageRating:
+          type: ["number", "null"]
+        source:
+          type: string
+        externalLinks:
+          type: object
+          properties:
+            amazon:
+              type: ["string", "null"]
+            goodreads:
+              type: ["string", "null"]
+            googleBooks:
+              type: ["string", "null"]
+
+    SearchHistory:
+      type: object
+      required:
+        - id
+        - query
+        - createdAt
+        - resultCount
+      properties:
+        id:
+          type: integer
+        query:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        resultCount:
+          type: integer
+        topResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookResult"
+
+    HistoryDeleteResult:
+      type: object
+      required:
+        - deleted
+      properties:
+        deleted:
+          type: integer
+          description: Number of history records deleted
+
+    AgentConfig:
+      type: object
+      required:
+        - model
+        - temperature
+        - maxTokens
+      properties:
+        model:
+          type: string
+        temperature:
+          type: number
+        maxTokens:
+          type: integer
+        baseUrl:
+          type: ["string", "null"]
+          description: Base URL (host only, no credentials)
+        systemPromptCustomized:
+          type: boolean
+          description: Whether the system prompt has been overridden via env var
+
+    ApiError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
