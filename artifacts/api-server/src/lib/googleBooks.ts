@@ -88,12 +88,15 @@ const NON_FICTION_CATEGORIES = [
   "nature",
 ];
 
+const FICTION_SIGNALS = ["fiction", "novel", "fantasy", "mystery", "thriller", "romance"];
+
 function isClearlyNonFiction(book: NormalizedBook): boolean {
+  if (book.categories.length === 0) return false;
   const cats = book.categories.map((c) => c.toLowerCase());
-  return cats.some((c) => {
-    if (c.includes("fiction") || c.includes("novel") || c.includes("fantasy") || c.includes("mystery") || c.includes("thriller") || c.includes("romance")) return false;
-    return NON_FICTION_CATEGORIES.some((nf) => c.includes(nf));
-  });
+  // If any category signals fiction, keep the book
+  if (cats.some((c) => FICTION_SIGNALS.some((f) => c.includes(f)))) return false;
+  // Only drop if at least one category is an explicit non-fiction subject
+  return cats.some((c) => NON_FICTION_CATEGORIES.some((nf) => c.includes(nf)));
 }
 
 export async function searchGoogleBooks(query: string, maxResults = 10): Promise<NormalizedBook[]> {
