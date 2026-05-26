@@ -22,6 +22,7 @@ import type {
 import type {
   AgentConfig,
   AgentConfigUpdate,
+  AgentTestResult,
   ApiError,
   BookDetail,
   BookSearchInput,
@@ -567,5 +568,76 @@ export const useUpdateAgentConfig = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getUpdateAgentConfigMutationOptions(options));
+    }
+
+export const getTestAgentConnectionUrl = () => {
+
+
+
+
+  return `/api/agent/test`
+}
+
+/**
+ * Sends a minimal prompt to the configured AI provider and returns success status and latency
+ * @summary Test the AI provider connection
+ */
+export const testAgentConnection = async ( options?: RequestInit): Promise<AgentTestResult> => {
+
+  return customFetch<AgentTestResult>(getTestAgentConnectionUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getTestAgentConnectionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAgentConnection>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testAgentConnection>>, TError,void, TContext> => {
+
+const mutationKey = ['testAgentConnection'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testAgentConnection>>, void> = () => {
+
+
+          return  testAgentConnection(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestAgentConnectionMutationResult = NonNullable<Awaited<ReturnType<typeof testAgentConnection>>>
+
+    export type TestAgentConnectionMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Test the AI provider connection
+ */
+export const useTestAgentConnection = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAgentConnection>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof testAgentConnection>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getTestAgentConnectionMutationOptions(options));
     }
 

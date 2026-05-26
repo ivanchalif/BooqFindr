@@ -132,6 +132,33 @@ export async function queryAgent(userDescription: string): Promise<AgentQueries>
   }
 }
 
+export async function testAgentConnection(): Promise<{
+  ok: boolean;
+  latencyMs: number | null;
+  model: string | null;
+  error: string | null;
+}> {
+  const config = getConfig();
+  if (!config.apiKey) {
+    return { ok: false, latencyMs: null, model: config.model, error: "No API key configured." };
+  }
+
+  const client = new OpenAI({ apiKey: config.apiKey, baseURL: config.baseURL });
+  const start = Date.now();
+
+  try {
+    await client.chat.completions.create({
+      model: config.model,
+      max_tokens: 8,
+      messages: [{ role: "user", content: "Reply with the single word: ok" }],
+    });
+    return { ok: true, latencyMs: Date.now() - start, model: config.model, error: null };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { ok: false, latencyMs: Date.now() - start, model: config.model, error: message };
+  }
+}
+
 export function getAgentConfigPublic() {
   try {
     const config = getConfig();

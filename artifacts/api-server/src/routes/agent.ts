@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAgentConfigPublic, applyAgentOverrides, resetAgentOverrides } from "../lib/agent.js";
+import { getAgentConfigPublic, applyAgentOverrides, resetAgentOverrides, testAgentConnection } from "../lib/agent.js";
 import { UpdateAgentConfigBody } from "@workspace/api-zod";
 
 const router = Router();
@@ -36,6 +36,11 @@ router.patch("/agent/config", (req, res) => {
   }
 
   return res.json(getAgentConfigPublic());
+});
+
+router.post("/agent/test", async (_req, res) => {
+  const result = await testAgentConnection();
+  return res.json(result);
 });
 
 export default router;

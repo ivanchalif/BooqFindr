@@ -139,6 +139,26 @@ export interface AgentConfigUpdate {
   reset?: boolean;
 }
 
+export interface AgentTestResult {
+  /** Whether the connection and model responded successfully */
+  ok: boolean;
+  /**
+     * Round-trip latency in milliseconds (null if failed)
+     * @nullable
+     */
+  latencyMs?: number | null;
+  /**
+     * Model that was used for the test
+     * @nullable
+     */
+  model?: string | null;
+  /**
+     * Error message if the test failed
+     * @nullable
+     */
+  error?: string | null;
+}
+
 export interface ApiError {
   error: string;
 }

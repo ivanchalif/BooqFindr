@@ -154,6 +154,20 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 
+  /agent/test:
+    post:
+      operationId: testAgentConnection
+      tags: [agent]
+      summary: Test the AI provider connection
+      description: Sends a minimal prompt to the configured AI provider and returns success status and latency
+      responses:
+        "200":
+          description: Connection test result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTestResult"
+
 components:
   schemas:
     HealthStatus:
@@ -353,6 +367,24 @@ components:
         reset:
           type: boolean
           description: If true, clears all runtime overrides and reverts to env-var / default values
+
+    AgentTestResult:
+      type: object
+      required:
+        - ok
+      properties:
+        ok:
+          type: boolean
+          description: Whether the connection and model responded successfully
+        latencyMs:
+          type: ["integer", "null"]
+          description: Round-trip latency in milliseconds (null if failed)
+        model:
+          type: ["string", "null"]
+          description: Model that was used for the test
+        error:
+          type: ["string", "null"]
+          description: Error message if the test failed
 
     ApiError:
       type: object

@@ -162,3 +162,15 @@ export const UpdateAgentConfigResponse = zod.object({
 })
 
 
+/**
+ * Sends a minimal prompt to the configured AI provider and returns success status and latency
+ * @summary Test the AI provider connection
+ */
+export const TestAgentConnectionResponse = zod.object({
+  "ok": zod.boolean().describe('Whether the connection and model responded successfully'),
+  "latencyMs": zod.number().nullish().describe('Round-trip latency in milliseconds (null if failed)'),
+  "model": zod.string().nullish().describe('Model that was used for the test'),
+  "error": zod.string().nullish().describe('Error message if the test failed')
+})
+
+
