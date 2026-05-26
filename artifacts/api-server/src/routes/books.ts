@@ -6,6 +6,7 @@ import { queryAgent } from "../lib/agent.js";
 import { multiQuerySearch, computeConfidenceScore, normalizeBook } from "../lib/googleBooks.js";
 import type { GoogleBookItem } from "../lib/googleBooks.js";
 import { getOrCreateSessionId } from "../lib/session.js";
+import { logger } from "../lib/logger.js";
 
 const router = Router();
 
@@ -19,8 +20,16 @@ router.post("/books/search", async (req, res) => {
   const sessionId = getOrCreateSessionId(req, res);
 
   try {
-    const agentResult = await queryAgent(query);
-    const books = await multiQuerySearch(agentResult.queries);
+    let searchQueries: string[];
+    try {
+      const agentResult = await queryAgent(query);
+      searchQueries = agentResult.queries;
+    } catch (agentErr) {
+      logger.warn({ err: agentErr }, "AI agent unavailable — falling back to direct search");
+      searchQueries = [query];
+    }
+
+    const books = await multiQuerySearch(searchQueries);
 
     const scored = books
       .map((book) => ({
