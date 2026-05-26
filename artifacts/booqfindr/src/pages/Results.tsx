@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, BookX, Sparkles } from "lucide-react";
-import { BookResult } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { BookResult } from "@workspace/api-client-react";
 
 function BookCard({ book }: { book: BookResult }) {
   const getConfidenceColor = (score: number) => {

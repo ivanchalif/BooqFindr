@@ -3,7 +3,9 @@ import { db } from "@workspace/db";
 import { searchesTable } from "@workspace/db";
 import { SearchBooksBody } from "@workspace/api-zod";
 import { queryAgent } from "../lib/agent.js";
-import { multiQuerySearch, computeConfidenceScore, searchGoogleBooks, normalizeBook } from "../lib/googleBooks.js";
+import { multiQuerySearch, computeConfidenceScore, normalizeBook } from "../lib/googleBooks.js";
+import type { GoogleBookItem } from "../lib/googleBooks.js";
+import { getOrCreateSessionId } from "../lib/session.js";
 
 const router = Router();
 
@@ -14,6 +16,7 @@ router.post("/books/search", async (req, res) => {
   }
 
   const { query } = parsed.data;
+  const sessionId = getOrCreateSessionId(req, res);
 
   try {
     const agentResult = await queryAgent(query);
@@ -42,6 +45,7 @@ router.post("/books/search", async (req, res) => {
     const [savedSearch] = await db
       .insert(searchesTable)
       .values({
+        sessionId,
         query,
         resultCount: results.length,
         resultsJson: results,
@@ -78,12 +82,12 @@ router.get("/books/:bookId", async (req, res) => {
       return res.status(500).json({ error: "Failed to fetch book details" });
     }
 
-    const item = (await response.json()) as import("../lib/googleBooks.js").GoogleBookItem;
+    const item = (await response.json()) as GoogleBookItem;
     const book = normalizeBook(item);
 
-    const isbnQuery = book.isbn ? encodeURIComponent(book.title + " " + book.authors.join(" ")) : encodeURIComponent(book.title);
-    const amazonUrl = `https://www.amazon.com/s?k=${isbnQuery}`;
-    const goodreadsUrl = `https://www.goodreads.com/search?q=${isbnQuery}`;
+    const titleQuery = encodeURIComponent(book.title + " " + book.authors.join(" "));
+    const amazonUrl = `https://www.amazon.com/s?k=${titleQuery}`;
+    const goodreadsUrl = `https://www.goodreads.com/search?q=${titleQuery}`;
 
     return res.json({
       ...book,

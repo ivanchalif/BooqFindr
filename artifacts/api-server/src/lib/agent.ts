@@ -2,7 +2,7 @@ import OpenAI from "openai";
 
 const DEFAULT_MODEL = "meta-llama/llama-4-maverick";
 const DEFAULT_TEMPERATURE = 0.3;
-const DEFAULT_MAX_TOKENS = 8192;
+const DEFAULT_MAX_TOKENS = 1024;
 const DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
 
 const DEFAULT_SYSTEM_PROMPT = `You are BooqFindr's AI librarian — a knowledgeable, friendly, and precise book identification assistant.
@@ -85,12 +85,22 @@ export async function queryAgent(userDescription: string): Promise<AgentQueries>
 }
 
 export function getAgentConfigPublic() {
-  const config = getConfig();
-  return {
-    model: config.model,
-    temperature: config.temperature,
-    maxTokens: config.maxTokens,
-    baseUrl: config.baseURL ? new URL(config.baseURL).hostname : null,
-    systemPromptCustomized: config.systemPromptCustomized,
-  };
+  try {
+    const config = getConfig();
+    return {
+      model: config.model,
+      temperature: config.temperature,
+      maxTokens: config.maxTokens,
+      baseUrl: config.baseURL ? new URL(config.baseURL).hostname : null,
+      systemPromptCustomized: config.systemPromptCustomized,
+    };
+  } catch {
+    return {
+      model: process.env.AI_MODEL || DEFAULT_MODEL,
+      temperature: parseFloat(process.env.AI_TEMPERATURE || String(DEFAULT_TEMPERATURE)),
+      maxTokens: parseInt(process.env.AI_MAX_TOKENS || String(DEFAULT_MAX_TOKENS), 10),
+      baseUrl: null,
+      systemPromptCustomized: !!process.env.AI_SYSTEM_PROMPT,
+    };
+  }
 }

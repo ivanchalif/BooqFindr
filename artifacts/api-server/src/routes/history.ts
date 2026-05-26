@@ -1,15 +1,19 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { searchesTable } from "@workspace/db";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+import { getOrCreateSessionId } from "../lib/session.js";
 
 const router = Router();
 
-router.get("/history", async (_req, res) => {
+router.get("/history", async (req, res) => {
+  const sessionId = getOrCreateSessionId(req, res);
+
   try {
     const rows = await db
       .select()
       .from(searchesTable)
+      .where(eq(searchesTable.sessionId, sessionId))
       .orderBy(desc(searchesTable.createdAt))
       .limit(20);
 
@@ -28,9 +32,14 @@ router.get("/history", async (_req, res) => {
   }
 });
 
-router.delete("/history", async (_req, res) => {
+router.delete("/history", async (req, res) => {
+  const sessionId = getOrCreateSessionId(req, res);
+
   try {
-    const deleted = await db.delete(searchesTable).returning({ id: searchesTable.id });
+    const deleted = await db
+      .delete(searchesTable)
+      .where(eq(searchesTable.sessionId, sessionId))
+      .returning({ id: searchesTable.id });
     return res.json({ deleted: deleted.length });
   } catch (err) {
     console.error("Clear history error:", err);
