@@ -9,12 +9,45 @@ export interface HealthStatus {
   status: string;
 }
 
+/**
+ * Optional fiction genre filter
+ */
+export type BookSearchInputGenre = typeof BookSearchInputGenre[keyof typeof BookSearchInputGenre];
+
+
+export const BookSearchInputGenre = {
+  fantasy: 'fantasy',
+  'sci-fi': 'sci-fi',
+  mystery: 'mystery',
+  thriller: 'thriller',
+  romance: 'romance',
+  horror: 'horror',
+  literary: 'literary',
+  historical: 'historical',
+  adventure: 'adventure',
+  'young-adult': 'young-adult',
+} as const;
+
 export interface BookSearchInput {
   /**
      * Narrative description, character names, story arcs, or plot elements
      * @minLength 3
      */
   query: string;
+  /** Optional fiction genre filter */
+  genre?: BookSearchInputGenre;
+  /**
+     * Only include books published on or after this year
+     * @minimum 1000
+     * @maximum 2100
+     */
+  publishedAfter?: number;
+  /**
+     * Only include books published on or before this year
+     * @minimum 1000
+     * @maximum 2100
+     */
+  publishedBefore?: number;
 }
 
 export interface BookResult {

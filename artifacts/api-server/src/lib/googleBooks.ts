@@ -64,10 +64,26 @@ export function normalizeBook(item: GoogleBookItem): NormalizedBook {
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function searchGoogleBooks(query: string, maxResults = 10): Promise<NormalizedBook[]> {
+export interface SearchFilters {
+  genre?: string;
+  publishedAfter?: number;
+  publishedBefore?: number;
+}
+
+export async function searchGoogleBooks(query: string, maxResults = 10, filters: SearchFilters = {}): Promise<NormalizedBook[]> {
   const url = new URL(GOOGLE_BOOKS_BASE);
-  // Append subject:fiction so the API prioritises fiction titles
-  url.searchParams.set("q", `${query} subject:fiction`);
+
+  let q = `${query} subject:fiction`;
+  if (filters.genre) {
+    const genreSubject = filters.genre === "sci-fi" ? "science fiction"
+      : filters.genre === "young-adult" ? "young adult fiction"
+      : filters.genre === "literary" ? "literary fiction"
+      : filters.genre === "historical" ? "historical fiction"
+      : filters.genre;
+    q += ` subject:${genreSubject}`;
+  }
+
+  url.searchParams.set("q", q);
   url.searchParams.set("maxResults", String(maxResults));
   url.searchParams.set("printType", "books");
   url.searchParams.set("langRestrict", "en");
@@ -124,13 +140,13 @@ export function deduplicateBooks(books: NormalizedBook[]): NormalizedBook[] {
   return result;
 }
 
-export async function multiQuerySearch(queries: string[]): Promise<NormalizedBook[]> {
+export async function multiQuerySearch(queries: string[], filters: SearchFilters = {}): Promise<NormalizedBook[]> {
   const allResults: NormalizedBook[] = [];
   const limited = queries.slice(0, 3);
   for (let i = 0; i < limited.length; i++) {
     if (i > 0) await delay(800);
     try {
-      const results = await searchGoogleBooks(limited[i], 10);
+      const results = await searchGoogleBooks(limited[i], 10, filters);
       allResults.push(...results);
     } catch (err) {
       console.error(`Search failed for query "${limited[i]}":`, err);

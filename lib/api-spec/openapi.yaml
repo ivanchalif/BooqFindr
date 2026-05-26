@@ -187,6 +187,30 @@ components:
           type: string
           minLength: 3
           description: Narrative description, character names, story arcs, or plot elements
+        genre:
+          type: string
+          enum:
+            - fantasy
+            - sci-fi
+            - mystery
+            - thriller
+            - romance
+            - horror
+            - literary
+            - historical
+            - adventure
+            - young-adult
+          description: Optional fiction genre filter
+        publishedAfter:
+          type: integer
+          minimum: 1000
+          maximum: 2100
+          description: Only include books published on or after this year
+        publishedBefore:
+          type: integer
+          minimum: 1000
+          maximum: 2100
+          description: Only include books published on or before this year
 
     BookResult:
       type: object

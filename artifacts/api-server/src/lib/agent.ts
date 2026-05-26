@@ -102,9 +102,29 @@ export interface AgentQueries {
   reasoning: string;
 }
 
-export async function queryAgent(userDescription: string): Promise<AgentQueries> {
+export interface AgentFilters {
+  genre?: string;
+  publishedAfter?: number;
+  publishedBefore?: number;
+}
+
+export async function queryAgent(userDescription: string, filters: AgentFilters = {}): Promise<AgentQueries> {
   const config = getConfig();
   const client = new OpenAI({ apiKey: config.apiKey, baseURL: config.baseURL });
+
+  let userContent = `Find books matching this description:\n\n${userDescription}`;
+  const filterParts: string[] = [];
+  if (filters.genre) filterParts.push(`Genre: ${filters.genre}`);
+  if (filters.publishedAfter && filters.publishedBefore) {
+    filterParts.push(`Published between ${filters.publishedAfter} and ${filters.publishedBefore}`);
+  } else if (filters.publishedAfter) {
+    filterParts.push(`Published from ${filters.publishedAfter} onwards`);
+  } else if (filters.publishedBefore) {
+    filterParts.push(`Published before ${filters.publishedBefore}`);
+  }
+  if (filterParts.length > 0) {
+    userContent += `\n\nSearch filters to apply:\n${filterParts.map((f) => `- ${f}`).join("\n")}`;
+  }
 
   const response = await client.chat.completions.create({
     model: config.model,
@@ -112,7 +132,7 @@ export async function queryAgent(userDescription: string): Promise<AgentQueries>
     temperature: config.temperature,
     messages: [
       { role: "system", content: config.systemPrompt },
-      { role: "user", content: `Find books matching this description:\n\n${userDescription}` },
+      { role: "user", content: userContent },
     ],
   });
 

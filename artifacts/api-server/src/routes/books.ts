@@ -4,7 +4,7 @@ import { searchesTable } from "@workspace/db";
 import { SearchBooksBody } from "@workspace/api-zod";
 import { queryAgent } from "../lib/agent.js";
 import { multiQuerySearch, computeConfidenceScore, normalizeBook, deduplicateBooks } from "../lib/googleBooks.js";
-import type { GoogleBookItem } from "../lib/googleBooks.js";
+import type { GoogleBookItem, SearchFilters } from "../lib/googleBooks.js";
 import { multiQuerySearchOL } from "../lib/openLibrary.js";
 import { getOrCreateSessionId } from "../lib/session.js";
 import { logger } from "../lib/logger.js";
@@ -17,13 +17,18 @@ router.post("/books/search", async (req, res) => {
     return res.status(400).json({ error: "Invalid request: query must be at least 3 characters" });
   }
 
-  const { query } = parsed.data;
+  const { query, genre, publishedAfter, publishedBefore } = parsed.data;
+  const filters: SearchFilters = {
+    genre: genre ?? undefined,
+    publishedAfter: publishedAfter ?? undefined,
+    publishedBefore: publishedBefore ?? undefined,
+  };
   const sessionId = getOrCreateSessionId(req, res);
 
   try {
     let searchQueries: string[];
     try {
-      const agentResult = await queryAgent(query);
+      const agentResult = await queryAgent(query, filters);
       searchQueries = agentResult.queries;
     } catch (agentErr) {
       logger.warn({ err: agentErr }, "AI agent unavailable — falling back to direct search");
@@ -31,8 +36,8 @@ router.post("/books/search", async (req, res) => {
     }
 
     const [googleSettled, olSettled] = await Promise.allSettled([
-      multiQuerySearch(searchQueries),
-      multiQuerySearchOL(searchQueries),
+      multiQuerySearch(searchQueries, filters),
+      multiQuerySearchOL(searchQueries, filters),
     ]);
 
     const gbRaw = googleSettled.status === "fulfilled" ? googleSettled.value : [];
@@ -74,7 +79,21 @@ router.post("/books/search", async (req, res) => {
       }
     }
 
-    const scored = interleaved;
+    // Post-filter by publish year if date range specified
+    function bookYear(publishedDate: string | null): number | null {
+      if (!publishedDate) return null;
+      const y = parseInt(publishedDate.slice(0, 4), 10);
+      return isNaN(y) ? null : y;
+    }
+
+    const dateFiltered = interleaved.filter((book) => {
+      const year = bookYear(book.publishedDate);
+      if (filters.publishedAfter && year !== null && year < filters.publishedAfter) return false;
+      if (filters.publishedBefore && year !== null && year > filters.publishedBefore) return false;
+      return true;
+    });
+
+    const scored = dateFiltered;
 
     const results = scored.map((book) => ({
       id: book.id,

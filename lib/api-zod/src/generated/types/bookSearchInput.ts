@@ -5,6 +5,7 @@
  * BooqFindr API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BookSearchInputGenre } from './bookSearchInputGenre';
 
 export interface BookSearchInput {
   /**
@@ -12,4 +13,18 @@ export interface BookSearchInput {
      * @minLength 3
      */
   query: string;
+  /** Optional fiction genre filter */
+  genre?: BookSearchInputGenre;
+  /**
+     * Only include books published on or after this year
+     * @minimum 1000
+     * @maximum 2100
+     */
+  publishedAfter?: number;
+  /**
+     * Only include books published on or before this year
+     * @minimum 1000
+     * @maximum 2100
+     */
+  publishedBefore?: number;
 }

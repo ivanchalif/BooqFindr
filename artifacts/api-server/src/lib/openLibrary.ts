@@ -1,4 +1,4 @@
-import type { NormalizedBook } from "./googleBooks.js";
+import type { NormalizedBook, SearchFilters } from "./googleBooks.js";
 import { isShouldDrop } from "./fictionFilter.js";
 
 const OL_SEARCH_BASE = "https://openlibrary.org/search.json";
@@ -52,7 +52,8 @@ function normalizeOLDoc(doc: OLDoc): NormalizedBook {
 
 export async function searchOpenLibrary(
   query: string,
-  maxResults = 10
+  maxResults = 10,
+  filters: SearchFilters = {}
 ): Promise<NormalizedBook[]> {
   const url = new URL(OL_SEARCH_BASE);
   url.searchParams.set("q", query);
@@ -63,6 +64,15 @@ export async function searchOpenLibrary(
     "fields",
     "key,title,author_name,first_publish_year,cover_i,isbn,subject,number_of_pages_median,ratings_average"
   );
+
+  if (filters.genre) {
+    const genreSubject = filters.genre === "sci-fi" ? "science fiction"
+      : filters.genre === "young-adult" ? "young adult fiction"
+      : filters.genre === "literary" ? "literary fiction"
+      : filters.genre === "historical" ? "historical fiction"
+      : filters.genre;
+    url.searchParams.append("subject", genreSubject);
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
@@ -86,10 +96,10 @@ export async function searchOpenLibrary(
   }
 }
 
-export async function multiQuerySearchOL(queries: string[]): Promise<NormalizedBook[]> {
+export async function multiQuerySearchOL(queries: string[], filters: SearchFilters = {}): Promise<NormalizedBook[]> {
   const limited = queries.slice(0, 3);
   const results = await Promise.allSettled(
-    limited.map((q) => searchOpenLibrary(q, 10))
+    limited.map((q) => searchOpenLibrary(q, 10, filters))
   );
   return results.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
 }

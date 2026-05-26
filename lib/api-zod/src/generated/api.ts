@@ -23,10 +23,19 @@ export const HealthCheckResponse = zod.object({
  */
 export const searchBooksBodyQueryMin = 3;
 
+export const searchBooksBodyPublishedAfterMin = 1000;
+export const searchBooksBodyPublishedAfterMax = 2100;
+
+export const searchBooksBodyPublishedBeforeMin = 1000;
+export const searchBooksBodyPublishedBeforeMax = 2100;
+
 
 
 export const SearchBooksBody = zod.object({
-  "query": zod.string().min(searchBooksBodyQueryMin).describe('Narrative description, character names, story arcs, or plot elements')
+  "query": zod.string().min(searchBooksBodyQueryMin).describe('Narrative description, character names, story arcs, or plot elements'),
+  "genre": zod.enum(['fantasy', 'sci-fi', 'mystery', 'thriller', 'romance', 'horror', 'literary', 'historical', 'adventure', 'young-adult']).optional().describe('Optional fiction genre filter'),
+  "publishedAfter": zod.number().min(searchBooksBodyPublishedAfterMin).max(searchBooksBodyPublishedAfterMax).optional().describe('Only include books published on or after this year'),
+  "publishedBefore": zod.number().min(searchBooksBodyPublishedBeforeMin).max(searchBooksBodyPublishedBeforeMax).optional().describe('Only include books published on or before this year')
 })
 
 export const searchBooksResponseResultsItemConfidenceScoreMin = 0;

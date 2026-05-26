@@ -14,6 +14,7 @@ export * from './bookDetail';
 export * from './bookDetailExternalLinks';
 export * from './bookResult';
 export * from './bookSearchInput';
+export * from './bookSearchInputGenre';
 export * from './bookSearchResponse';
 export * from './healthStatus';
 export * from './historyDeleteResult';
