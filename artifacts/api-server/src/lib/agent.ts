@@ -139,7 +139,7 @@ export function getAgentConfigPublic() {
       model: config.model,
       temperature: config.temperature,
       maxTokens: config.maxTokens,
-      baseUrl: config.baseURL ? new URL(config.baseURL).hostname : null,
+      baseUrl: config.baseURL ?? null,
       systemPromptCustomized: config.systemPromptCustomized,
       hasApiKey: !!config.apiKey,
     };
@@ -152,7 +152,7 @@ export function getAgentConfigPublic() {
       maxTokens:
         runtimeOverrides.maxTokens ??
         parseInt(process.env.AI_MAX_TOKENS ?? String(DEFAULT_MAX_TOKENS), 10),
-      baseUrl: null,
+      baseUrl: runtimeOverrides.baseURL ?? process.env.AI_BASE_URL ?? DEFAULT_BASE_URL,
       systemPromptCustomized: !!runtimeOverrides.systemPrompt || !!process.env.AI_SYSTEM_PROMPT,
       hasApiKey: !!(runtimeOverrides.apiKey ?? process.env.AI_API_KEY ?? process.env.OPENROUTER_API_KEY),
     };

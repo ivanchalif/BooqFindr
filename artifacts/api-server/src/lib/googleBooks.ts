@@ -60,6 +60,8 @@ export function normalizeBook(item: GoogleBookItem): NormalizedBook {
   };
 }
 
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export async function searchGoogleBooks(query: string, maxResults = 10): Promise<NormalizedBook[]> {
   const url = new URL(GOOGLE_BOOKS_BASE);
   url.searchParams.set("q", query);
@@ -67,15 +69,34 @@ export async function searchGoogleBooks(query: string, maxResults = 10): Promise
   url.searchParams.set("printType", "books");
   url.searchParams.set("langRestrict", "en");
 
-  const res = await fetch(url.toString());
-  if (!res.ok) {
-    throw new Error(`Google Books API error: ${res.status}`);
+  const apiKey = process.env.GOOGLE_BOOKS_API_KEY;
+  if (apiKey) {
+    url.searchParams.set("key", apiKey);
   }
 
-  const data = (await res.json()) as { items?: GoogleBookItem[] };
-  if (!data.items) return [];
+  const RETRY_DELAYS = [2000, 5000];
 
-  return data.items.map(normalizeBook);
+  for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt++) {
+    const res = await fetch(url.toString());
+
+    if (res.status === 429) {
+      if (attempt < RETRY_DELAYS.length) {
+        await delay(RETRY_DELAYS[attempt]);
+        continue;
+      }
+      throw new Error("Google Books API error: 429");
+    }
+
+    if (!res.ok) {
+      throw new Error(`Google Books API error: ${res.status}`);
+    }
+
+    const data = (await res.json()) as { items?: GoogleBookItem[] };
+    if (!data.items) return [];
+    return data.items.map(normalizeBook);
+  }
+
+  return [];
 }
 
 function normalizeKey(title: string, authors: string[]): string {
@@ -102,12 +123,14 @@ export function deduplicateBooks(books: NormalizedBook[]): NormalizedBook[] {
 
 export async function multiQuerySearch(queries: string[]): Promise<NormalizedBook[]> {
   const allResults: NormalizedBook[] = [];
-  for (const query of queries.slice(0, 3)) {
+  const limited = queries.slice(0, 3);
+  for (let i = 0; i < limited.length; i++) {
+    if (i > 0) await delay(800);
     try {
-      const results = await searchGoogleBooks(query, 10);
+      const results = await searchGoogleBooks(limited[i], 10);
       allResults.push(...results);
     } catch (err) {
-      console.error(`Search failed for query "${query}":`, err);
+      console.error(`Search failed for query "${limited[i]}":`, err);
     }
   }
   return deduplicateBooks(allResults);
