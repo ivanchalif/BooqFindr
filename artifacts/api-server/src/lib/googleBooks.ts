@@ -1,3 +1,5 @@
+import { isShouldDrop } from "./fictionFilter.js";
+
 export interface GoogleBookItem {
   id: string;
   volumeInfo: {
@@ -62,43 +64,6 @@ export function normalizeBook(item: GoogleBookItem): NormalizedBook {
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const NON_FICTION_CATEGORIES = [
-  "biography",
-  "autobiography",
-  "history",
-  "science",
-  "mathematics",
-  "technology",
-  "business",
-  "economics",
-  "politics",
-  "self-help",
-  "true crime",
-  "travel",
-  "cooking",
-  "health",
-  "religion",
-  "philosophy",
-  "psychology",
-  "reference",
-  "education",
-  "law",
-  "medical",
-  "sports",
-  "nature",
-];
-
-const FICTION_SIGNALS = ["fiction", "novel", "fantasy", "mystery", "thriller", "romance"];
-
-function isClearlyNonFiction(book: NormalizedBook): boolean {
-  if (book.categories.length === 0) return false;
-  const cats = book.categories.map((c) => c.toLowerCase());
-  // If any category signals fiction, keep the book
-  if (cats.some((c) => FICTION_SIGNALS.some((f) => c.includes(f)))) return false;
-  // Only drop if at least one category is an explicit non-fiction subject
-  return cats.some((c) => NON_FICTION_CATEGORIES.some((nf) => c.includes(nf)));
-}
-
 export async function searchGoogleBooks(query: string, maxResults = 10): Promise<NormalizedBook[]> {
   const url = new URL(GOOGLE_BOOKS_BASE);
   // Append subject:fiction so the API prioritises fiction titles
@@ -131,7 +96,7 @@ export async function searchGoogleBooks(query: string, maxResults = 10): Promise
 
     const data = (await res.json()) as { items?: GoogleBookItem[] };
     if (!data.items) return [];
-    return data.items.map(normalizeBook).filter((b) => !isClearlyNonFiction(b));
+    return data.items.map(normalizeBook).filter((b) => !isShouldDrop(b));
   }
 
   return [];

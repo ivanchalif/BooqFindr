@@ -1,4 +1,5 @@
 import type { NormalizedBook } from "./googleBooks.js";
+import { isShouldDrop } from "./fictionFilter.js";
 
 const OL_SEARCH_BASE = "https://openlibrary.org/search.json";
 const COVER_BASE = "https://covers.openlibrary.org/b/id";
@@ -49,43 +50,6 @@ function normalizeOLDoc(doc: OLDoc): NormalizedBook {
   };
 }
 
-const NON_FICTION_SUBJECTS = [
-  "biography",
-  "autobiography",
-  "history",
-  "science",
-  "mathematics",
-  "technology",
-  "business",
-  "economics",
-  "politics",
-  "self-help",
-  "true crime",
-  "travel",
-  "cooking",
-  "health",
-  "religion",
-  "philosophy",
-  "psychology",
-  "reference",
-  "education",
-  "law",
-  "medical",
-  "sports",
-  "nature",
-];
-
-const FICTION_SIGNALS = ["fiction", "novel", "fantasy", "mystery", "thriller", "romance"];
-
-function isClearlyNonFiction(book: NormalizedBook): boolean {
-  if (book.categories.length === 0) return false;
-  const cats = book.categories.map((c) => c.toLowerCase());
-  // If any category signals fiction, keep the book
-  if (cats.some((c) => FICTION_SIGNALS.some((f) => c.includes(f)))) return false;
-  // Only drop if at least one category is an explicit non-fiction subject
-  return cats.some((c) => NON_FICTION_SUBJECTS.some((nf) => c.includes(nf)));
-}
-
 export async function searchOpenLibrary(
   query: string,
   maxResults = 10
@@ -114,7 +78,7 @@ export async function searchOpenLibrary(
     if (!res.ok) return [];
     const data = (await res.json()) as { docs?: OLDoc[] };
     if (!data.docs) return [];
-    return data.docs.map(normalizeOLDoc).filter((b) => !isClearlyNonFiction(b));
+    return data.docs.map(normalizeOLDoc).filter((b) => !isShouldDrop(b));
   } catch {
     return [];
   } finally {
