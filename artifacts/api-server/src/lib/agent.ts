@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { logger } from "./logger.js";
 
 const DEFAULT_MODEL = "meta-llama/llama-4-maverick";
 const DEFAULT_TEMPERATURE = 0.3;
@@ -37,10 +38,10 @@ function getConfig() {
   const systemPromptCustomized = !!process.env.AI_SYSTEM_PROMPT;
 
   if (!apiKey) {
-    throw new Error("No API key configured. Set OPENROUTER_API_KEY or AI_API_KEY.");
+    logger.warn("No AI API key configured. Set OPENROUTER_API_KEY or AI_API_KEY. Searches will fail until a key is provided.");
   }
 
-  return { apiKey, baseURL, model, temperature, maxTokens, systemPrompt, systemPromptCustomized };
+  return { apiKey: apiKey ?? "", baseURL, model, temperature, maxTokens, systemPrompt, systemPromptCustomized };
 }
 
 function createClient() {
