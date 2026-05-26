@@ -1,0 +1,35 @@
+### Core Concept
+    - Value proposition: A mobile-first web app that identifies books based on story synopsis, arcs, or character names/descriptions.
+    - Main problem solved: Users can find books without knowing exact titles or authors, using narrative elements.
+    
+    ### User Personas
+    - Book lovers: Avid readers seeking new titles based on story elements or identifying a title they have already read.
+    - Librarians: Professionals helping patrons find books from vague descriptions.
+    - Publishers: Editors and marketers identifying similar titles for market research.
+    
+    ### User Flows
+    - Input flow: User enters story synopsis, character names/descriptions, or story arcs.
+    - Search flow: App queries a book database (e.g., Google Books API, Reddit, Barnes and Noble, Amazon, Abe's Books, etc) to find matches.
+    - Result flow: Displays list of potential books with covers, titles, authors, and summaries. Also includes a confidence score based on how well the title aligns with the criteria. Only a single reference to duplicate books (same title and author, based on fuzzy logic) are displayed.
+    - Detail flow: User can view book details and external links (Amazon, Goodreads, etc).
+    
+    ### Screen Specifications
+    - **Home Screen**: Input field for story elements, with placeholder text and example.
+    - **Search Screen**: Displays loading state, then results grid with book covers.
+    - **Book Detail Screen**: Shows book cover, title, author, description, and external links.
+    - **History Screen**: Lists recent searches and results.
+    
+    ### Data Model
+    - Entities: Book (source, title, author, description, comments, cover image, ISBN, reviews).
+    - Relationships: Many-to-many between searches and books (for history).
+    - Data flow: User input -> API query -> results display -> optional detail view.
+    
+    ### Agent Design (if applicable)
+    - Agent persona: Knowledgeable librarian who can identify books from story clues across all fiction categories.
+    - Scope and boundaries: Can search by narrative elements, but not by genre or publication date unless specified.
+    - Communication style: Friendly, precise, and concise.
+    - Rules: Always provide source attribution (e.g., "Based on Google Books").
+    - Guardrails: Never guess; only return results from reliable databases.
+    
+    ### Implementation Notes
+    - Builder-specific considerations: Make the design and architecture of this app as modular and portable as possible. Ideally, it can run on cpanel, hostinger VPS, and/or app hosting services.
