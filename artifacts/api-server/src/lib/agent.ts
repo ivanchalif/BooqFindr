@@ -28,25 +28,72 @@ Respond ONLY with valid JSON in this exact format:
   "reasoning": "Brief explanation of why these queries were chosen"
 }`;
 
-function getConfig() {
-  const apiKey = process.env.AI_API_KEY || process.env.OPENROUTER_API_KEY;
-  const baseURL = process.env.AI_BASE_URL || DEFAULT_BASE_URL;
-  const model = process.env.AI_MODEL || DEFAULT_MODEL;
-  const temperature = parseFloat(process.env.AI_TEMPERATURE || String(DEFAULT_TEMPERATURE));
-  const maxTokens = parseInt(process.env.AI_MAX_TOKENS || String(DEFAULT_MAX_TOKENS), 10);
-  const systemPrompt = process.env.AI_SYSTEM_PROMPT || DEFAULT_SYSTEM_PROMPT;
-  const systemPromptCustomized = !!process.env.AI_SYSTEM_PROMPT;
-
-  if (!apiKey) {
-    logger.warn("No AI API key configured. Set OPENROUTER_API_KEY or AI_API_KEY. Searches will fail until a key is provided.");
-  }
-
-  return { apiKey: apiKey ?? "", baseURL, model, temperature, maxTokens, systemPrompt, systemPromptCustomized };
+interface RuntimeOverrides {
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
+  baseURL?: string;
+  apiKey?: string;
+  systemPrompt?: string;
 }
 
-function createClient() {
-  const { apiKey, baseURL } = getConfig();
-  return new OpenAI({ apiKey, baseURL });
+let runtimeOverrides: RuntimeOverrides = {};
+
+export function applyAgentOverrides(overrides: RuntimeOverrides) {
+  runtimeOverrides = { ...runtimeOverrides, ...overrides };
+}
+
+export function resetAgentOverrides() {
+  runtimeOverrides = {};
+}
+
+function getConfig() {
+  const apiKey =
+    runtimeOverrides.apiKey ??
+    process.env.AI_API_KEY ??
+    process.env.OPENROUTER_API_KEY;
+
+  const baseURL =
+    runtimeOverrides.baseURL ??
+    process.env.AI_BASE_URL ??
+    DEFAULT_BASE_URL;
+
+  const model =
+    runtimeOverrides.model ??
+    process.env.AI_MODEL ??
+    DEFAULT_MODEL;
+
+  const temperature =
+    runtimeOverrides.temperature ??
+    parseFloat(process.env.AI_TEMPERATURE ?? String(DEFAULT_TEMPERATURE));
+
+  const maxTokens =
+    runtimeOverrides.maxTokens ??
+    parseInt(process.env.AI_MAX_TOKENS ?? String(DEFAULT_MAX_TOKENS), 10);
+
+  const systemPrompt =
+    runtimeOverrides.systemPrompt ??
+    process.env.AI_SYSTEM_PROMPT ??
+    DEFAULT_SYSTEM_PROMPT;
+
+  const systemPromptCustomized =
+    !!runtimeOverrides.systemPrompt || !!process.env.AI_SYSTEM_PROMPT;
+
+  if (!apiKey) {
+    logger.warn(
+      "No AI API key configured. Set OPENROUTER_API_KEY or AI_API_KEY. Searches will fall back to direct mode."
+    );
+  }
+
+  return {
+    apiKey: apiKey ?? "",
+    baseURL,
+    model,
+    temperature,
+    maxTokens,
+    systemPrompt,
+    systemPromptCustomized,
+  };
 }
 
 export interface AgentQueries {
@@ -56,7 +103,7 @@ export interface AgentQueries {
 
 export async function queryAgent(userDescription: string): Promise<AgentQueries> {
   const config = getConfig();
-  const client = createClient();
+  const client = new OpenAI({ apiKey: config.apiKey, baseURL: config.baseURL });
 
   const response = await client.chat.completions.create({
     model: config.model,
@@ -94,14 +141,20 @@ export function getAgentConfigPublic() {
       maxTokens: config.maxTokens,
       baseUrl: config.baseURL ? new URL(config.baseURL).hostname : null,
       systemPromptCustomized: config.systemPromptCustomized,
+      hasApiKey: !!config.apiKey,
     };
   } catch {
     return {
-      model: process.env.AI_MODEL || DEFAULT_MODEL,
-      temperature: parseFloat(process.env.AI_TEMPERATURE || String(DEFAULT_TEMPERATURE)),
-      maxTokens: parseInt(process.env.AI_MAX_TOKENS || String(DEFAULT_MAX_TOKENS), 10),
+      model: runtimeOverrides.model ?? process.env.AI_MODEL ?? DEFAULT_MODEL,
+      temperature:
+        runtimeOverrides.temperature ??
+        parseFloat(process.env.AI_TEMPERATURE ?? String(DEFAULT_TEMPERATURE)),
+      maxTokens:
+        runtimeOverrides.maxTokens ??
+        parseInt(process.env.AI_MAX_TOKENS ?? String(DEFAULT_MAX_TOKENS), 10),
       baseUrl: null,
-      systemPromptCustomized: !!process.env.AI_SYSTEM_PROMPT,
+      systemPromptCustomized: !!runtimeOverrides.systemPrompt || !!process.env.AI_SYSTEM_PROMPT,
+      hasApiKey: !!(runtimeOverrides.apiKey ?? process.env.AI_API_KEY ?? process.env.OPENROUTER_API_KEY),
     };
   }
 }

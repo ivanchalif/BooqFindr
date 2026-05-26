@@ -8,6 +8,7 @@ import Home from "@/pages/Home";
 import Results from "@/pages/Results";
 import BookDetail from "@/pages/BookDetail";
 import History from "@/pages/History";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/results" component={Results} />
       <Route path="/book/:bookId" component={BookDetail} />
       <Route path="/history" component={History} />
+      <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -124,8 +124,41 @@ export const GetAgentConfigResponse = zod.object({
   "model": zod.string(),
   "temperature": zod.number(),
   "maxTokens": zod.number(),
-  "baseUrl": zod.string().nullish().describe('Base URL (host only, no credentials)'),
-  "systemPromptCustomized": zod.boolean().optional().describe('Whether the system prompt has been overridden via env var')
+  "baseUrl": zod.string().nullish().describe('Provider hostname (no credentials)'),
+  "systemPromptCustomized": zod.boolean().optional().describe('Whether the system prompt has been overridden'),
+  "hasApiKey": zod.boolean().describe('Whether an API key is currently configured')
+})
+
+
+/**
+ * Applies in-memory overrides to the AI agent settings. Changes persist until the server restarts.
+ * @summary Update agent configuration at runtime
+ */
+export const updateAgentConfigBodyTemperatureMin = 0;
+export const updateAgentConfigBodyTemperatureMax = 2;
+
+export const updateAgentConfigBodyMaxTokensMin = 64;
+export const updateAgentConfigBodyMaxTokensMax = 32768;
+
+
+
+export const UpdateAgentConfigBody = zod.object({
+  "model": zod.string().optional().describe('AI model identifier'),
+  "temperature": zod.number().min(updateAgentConfigBodyTemperatureMin).max(updateAgentConfigBodyTemperatureMax).optional().describe('Sampling temperature (0 = deterministic, 2 = creative)'),
+  "maxTokens": zod.number().min(updateAgentConfigBodyMaxTokensMin).max(updateAgentConfigBodyMaxTokensMax).optional().describe('Maximum tokens in the AI response'),
+  "baseUrl": zod.string().nullish().describe('Base URL for the OpenAI-compatible provider (e.g. https:\/\/openrouter.ai\/api\/v1)'),
+  "apiKey": zod.string().nullish().describe('API key (write-only — never returned in responses)'),
+  "systemPrompt": zod.string().nullish().describe('Custom system prompt. Pass null to restore the default.'),
+  "reset": zod.boolean().optional().describe('If true, clears all runtime overrides and reverts to env-var \/ default values')
+})
+
+export const UpdateAgentConfigResponse = zod.object({
+  "model": zod.string(),
+  "temperature": zod.number(),
+  "maxTokens": zod.number(),
+  "baseUrl": zod.string().nullish().describe('Provider hostname (no credentials)'),
+  "systemPromptCustomized": zod.boolean().optional().describe('Whether the system prompt has been overridden'),
+  "hasApiKey": zod.boolean().describe('Whether an API key is currently configured')
 })
 
 

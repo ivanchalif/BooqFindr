@@ -129,6 +129,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AgentConfig"
+    patch:
+      operationId: updateAgentConfig
+      tags: [agent]
+      summary: Update agent configuration at runtime
+      description: Applies in-memory overrides to the AI agent settings. Changes persist until the server restarts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentConfigUpdate"
+      responses:
+        "200":
+          description: Updated agent configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentConfig"
+        "400":
+          description: Invalid configuration values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 
 components:
   schemas:
@@ -283,6 +307,7 @@ components:
         - model
         - temperature
         - maxTokens
+        - hasApiKey
       properties:
         model:
           type: string
@@ -292,10 +317,42 @@ components:
           type: integer
         baseUrl:
           type: ["string", "null"]
-          description: Base URL (host only, no credentials)
+          description: Provider hostname (no credentials)
         systemPromptCustomized:
           type: boolean
-          description: Whether the system prompt has been overridden via env var
+          description: Whether the system prompt has been overridden
+        hasApiKey:
+          type: boolean
+          description: Whether an API key is currently configured
+
+    AgentConfigUpdate:
+      type: object
+      properties:
+        model:
+          type: string
+          description: AI model identifier
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+          description: Sampling temperature (0 = deterministic, 2 = creative)
+        maxTokens:
+          type: integer
+          minimum: 64
+          maximum: 32768
+          description: Maximum tokens in the AI response
+        baseUrl:
+          type: ["string", "null"]
+          description: Base URL for the OpenAI-compatible provider (e.g. https://openrouter.ai/api/v1)
+        apiKey:
+          type: ["string", "null"]
+          description: API key (write-only — never returned in responses)
+        systemPrompt:
+          type: ["string", "null"]
+          description: Custom system prompt. Pass null to restore the default.
+        reset:
+          type: boolean
+          description: If true, clears all runtime overrides and reverts to env-var / default values
 
     ApiError:
       type: object

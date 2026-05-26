@@ -21,6 +21,7 @@ import type {
 
 import type {
   AgentConfig,
+  AgentConfigUpdate,
   ApiError,
   BookDetail,
   BookSearchInput,
@@ -495,4 +496,76 @@ export function useGetAgentConfig<TData = Awaited<ReturnType<typeof getAgentConf
 
 
 
+
+export const getUpdateAgentConfigUrl = () => {
+
+
+
+
+  return `/api/agent/config`
+}
+
+/**
+ * Applies in-memory overrides to the AI agent settings. Changes persist until the server restarts.
+ * @summary Update agent configuration at runtime
+ */
+export const updateAgentConfig = async (agentConfigUpdate: AgentConfigUpdate, options?: RequestInit): Promise<AgentConfig> => {
+
+  return customFetch<AgentConfig>(getUpdateAgentConfigUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      agentConfigUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateAgentConfigMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAgentConfig>>, TError,{data: BodyType<AgentConfigUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAgentConfig>>, TError,{data: BodyType<AgentConfigUpdate>}, TContext> => {
+
+const mutationKey = ['updateAgentConfig'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAgentConfig>>, {data: BodyType<AgentConfigUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAgentConfig(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAgentConfigMutationResult = NonNullable<Awaited<ReturnType<typeof updateAgentConfig>>>
+    export type UpdateAgentConfigMutationBody = BodyType<AgentConfigUpdate>
+    export type UpdateAgentConfigMutationError = ErrorType<ApiError>
+
+    /**
+ * @summary Update agent configuration at runtime
+ */
+export const useUpdateAgentConfig = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAgentConfig>>, TError,{data: BodyType<AgentConfigUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAgentConfig>>,
+        TError,
+        {data: BodyType<AgentConfigUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateAgentConfigMutationOptions(options));
+    }
 

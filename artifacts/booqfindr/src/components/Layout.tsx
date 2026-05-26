@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BookOpen, Search, Clock } from "lucide-react";
+import { BookOpen, Settings } from "lucide-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -13,19 +13,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span>BooqFindr</span>
           </Link>
           <nav className="flex items-center gap-4">
-            <Link 
-              href="/" 
+            <Link
+              href="/"
               className={`text-sm font-medium transition-colors hover:text-primary ${location === "/" || location === "/results" ? "text-primary" : "text-muted-foreground"}`}
               data-testid="link-home"
             >
               Search
             </Link>
-            <Link 
-              href="/history" 
+            <Link
+              href="/history"
               className={`text-sm font-medium transition-colors hover:text-primary ${location === "/history" ? "text-primary" : "text-muted-foreground"}`}
               data-testid="link-history"
             >
               History
+            </Link>
+            <Link
+              href="/settings"
+              className={`flex items-center gap-1 text-sm font-medium transition-colors hover:text-primary ${location === "/settings" ? "text-primary" : "text-muted-foreground"}`}
+              data-testid="link-settings"
+            >
+              <Settings className="w-4 h-4" />
+              <span className="hidden sm:inline">Settings</span>
             </Link>
           </nav>
         </div>

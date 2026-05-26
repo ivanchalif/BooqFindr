@@ -95,12 +95,48 @@ export interface AgentConfig {
   temperature: number;
   maxTokens: number;
   /**
-     * Base URL (host only, no credentials)
+     * Provider hostname (no credentials)
      * @nullable
      */
   baseUrl?: string | null;
-  /** Whether the system prompt has been overridden via env var */
+  /** Whether the system prompt has been overridden */
   systemPromptCustomized?: boolean;
+  /** Whether an API key is currently configured */
+  hasApiKey: boolean;
+}
+
+export interface AgentConfigUpdate {
+  /** AI model identifier */
+  model?: string;
+  /**
+     * Sampling temperature (0 = deterministic, 2 = creative)
+     * @minimum 0
+     * @maximum 2
+     */
+  temperature?: number;
+  /**
+     * Maximum tokens in the AI response
+     * @minimum 64
+     * @maximum 32768
+     */
+  maxTokens?: number;
+  /**
+     * Base URL for the OpenAI-compatible provider (e.g. https://openrouter.ai/api/v1)
+     * @nullable
+     */
+  baseUrl?: string | null;
+  /**
+     * API key (write-only — never returned in responses)
+     * @nullable
+     */
+  apiKey?: string | null;
+  /**
+     * Custom system prompt. Pass null to restore the default.
+     * @nullable
+     */
+  systemPrompt?: string | null;
+  /** If true, clears all runtime overrides and reverts to env-var / default values */
+  reset?: boolean;
 }
 
 export interface ApiError {

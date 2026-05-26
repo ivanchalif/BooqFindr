@@ -7,6 +7,7 @@
  */
 
 export * from './agentConfig';
+export * from './agentConfigUpdate';
 export * from './apiError';
 export * from './bookDetail';
 export * from './bookDetailExternalLinks';

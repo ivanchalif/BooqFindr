@@ -11,10 +11,12 @@ export interface AgentConfig {
   temperature: number;
   maxTokens: number;
   /**
-     * Base URL (host only, no credentials)
+     * Provider hostname (no credentials)
      * @nullable
      */
   baseUrl?: string | null;
-  /** Whether the system prompt has been overridden via env var */
+  /** Whether the system prompt has been overridden */
   systemPromptCustomized?: boolean;
+  /** Whether an API key is currently configured */
+  hasApiKey: boolean;
 }
